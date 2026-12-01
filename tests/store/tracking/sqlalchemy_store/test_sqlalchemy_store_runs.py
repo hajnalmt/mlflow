@@ -1858,6 +1858,9 @@ def test_get_run_data_keys_search_treats_wildcards_literally(
         ("ds0[0-2]/", tuple(f"eval/ds{i:02d}/loss" for i in range(3)), ()),
         ("^loss", (), ("Loss_weight",)),
         ("train/acc|^param_4$", ("train/accuracy",), ("param_4",)),
+        (r"\bloss\b", tuple(f"eval/ds{i:02d}/loss" for i in range(10)), ()),
+        (r"\Bweight\b", (), ("Loss_weight",)),
+        (r"[\b]loss", (), ()),
         ("no-such-key", (), ()),
     ],
 )

@@ -64,6 +64,32 @@ def _ilike(string, pattern):
     return _convert_like_pattern_to_regex(pattern, flags=re.IGNORECASE).match(string) is not None
 
 
+def translate_regex_word_boundaries_for_postgres(pattern: str) -> str:
+    r"""Translate \b and \B assertions to PostgreSQL's \y and \Y, preserving literals."""
+    result = []
+    index = 0
+    class_start = None
+    while index < len(pattern):
+        char = pattern[index]
+        if char == "\\" and index + 1 < len(pattern):
+            escape = pattern[index : index + 2]
+            if class_start is None:
+                escape = {r"\b": r"\y", r"\B": r"\Y"}.get(escape, escape)
+            result.append(escape)
+            index += 2
+            continue
+        if char == "[" and class_start is None:
+            class_start = index + 1
+            if pattern[class_start : class_start + 1] == "^":
+                class_start += 1
+        elif char == "]" and class_start is not None and index > class_start:
+            # A closing bracket at the start of a class (after an optional ^) is literal.
+            class_start = None
+        result.append(char)
+        index += 1
+    return "".join(result)
+
+
 def _join_in_comparison_tokens(tokens, search_traces=False):
     """
     Find a sequence of tokens that matches the pattern of an IN comparison or a NOT IN comparison,

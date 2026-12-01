@@ -118,7 +118,7 @@ from mlflow.protos.databricks_pb2 import (
 )
 from mlflow.store.analytics import trace_correlation
 from mlflow.store.artifact.artifact_repository_registry import get_artifact_repository
-from mlflow.store.db.db_types import MSSQL, MYSQL
+from mlflow.store.db.db_types import MSSQL, MYSQL, POSTGRES
 from mlflow.store.entities.paged_list import PagedList
 from mlflow.store.tracking import (
     MAX_RESULTS_QUERY_TRACE_METRICS,
@@ -242,6 +242,7 @@ from mlflow.utils.search_utils import (
     SearchLoggedModelsPaginationToken,
     SearchTraceUtils,
     SearchUtils,
+    translate_regex_word_boundaries_for_postgres,
 )
 from mlflow.utils.string_utils import is_string_type
 from mlflow.utils.time import get_current_time_millis
@@ -2326,7 +2327,10 @@ class SqlAlchemyStore(SqlAlchemyMCPServerRegistryMixin, SqlAlchemyGatewayStoreMi
         stages = set(LifecycleStage.view_type_to_stages(run_view_type))
         # The RLIKE comparison of search_runs, made case-insensitive by the leading inline flag
         # like the substring search (supported by Python's re for SQLite and by PostgreSQL)
-        regex_match = SearchUtils.get_sql_comparison_func("RLIKE", self._get_dialect())
+        dialect = self._get_dialect()
+        regex_match = SearchUtils.get_sql_comparison_func("RLIKE", dialect)
+        if search and search_is_regex and dialect == POSTGRES:
+            search = translate_regex_word_boundaries_for_postgres(search)
 
         with self.ManagedSessionMaker() as session:
             experiment_ids = self._filter_experiment_ids(session, [int(e) for e in experiment_ids])
