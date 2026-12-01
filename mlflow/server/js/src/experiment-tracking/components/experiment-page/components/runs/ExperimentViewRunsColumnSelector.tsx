@@ -233,19 +233,6 @@ export const ExperimentViewRunsColumnSelector = React.memo(
       [matchKey, serverParamKeys, runsData.paramKeyList, selectedParamKeys],
     );
 
-    // Extract canonical key names for attributes, params, metrics and tags.
-    const canonicalKeyNames = useMemo(
-      () => ({
-        [COLUMN_TYPES.ATTRIBUTES]: attributeColumnNames.map((key) =>
-          makeCanonicalSortKey(COLUMN_TYPES.ATTRIBUTES, key),
-        ),
-        [COLUMN_TYPES.PARAMS]: matchingParamKeys.map((key) => makeCanonicalSortKey(COLUMN_TYPES.PARAMS, key)),
-        [COLUMN_TYPES.METRICS]: matchingMetricKeys.map((key) => makeCanonicalSortKey(COLUMN_TYPES.METRICS, key)),
-        [COLUMN_TYPES.TAGS]: tagsKeyList.map((key) => makeCanonicalSortKey(COLUMN_TYPES.TAGS, key)),
-      }),
-      [attributeColumnNames, tagsKeyList, matchingParamKeys, matchingMetricKeys],
-    );
-
     // This memoized value holds the tree structure generated from
     // attributes, params, metrics and tags. Displays only filtered values.
     const treeData = useMemo(() => {
@@ -359,16 +346,18 @@ export const ExperimentViewRunsColumnSelector = React.memo(
       // We need to recreate antd's tree check callback signature
       (_: any, { node: { key, checked } }: AntdTreeCheckCallback) => {
         if (isCanonicalSortKeyOfType(key.toString(), GROUP_KEY)) {
-          const columnType = extractCanonicalSortKey(key.toString(), GROUP_KEY);
-          const canonicalKeysForGroup = canonicalKeyNames[columnType];
-          if (canonicalKeysForGroup) {
-            toggleGroup(checked, findMatching(canonicalKeysForGroup, matchKey));
+          const group = treeData.find((group) => group.key === key.toString());
+          if (group) {
+            toggleGroup(
+              checked,
+              group.children.map((column) => column.key),
+            );
           }
         } else {
           toggleSingleKey(key.toString(), checked);
         }
       },
-      [canonicalKeyNames, toggleGroup, toggleSingleKey, matchKey],
+      [treeData, toggleGroup, toggleSingleKey],
     );
 
     // This callback moves focus to tree element if down arrow has been pressed

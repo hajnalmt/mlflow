@@ -178,6 +178,31 @@ describe('ExperimentViewRunsColumnSelector', () => {
       await userEvent.type(screen.getByPlaceholderText('Search columns'), text);
     };
 
+    it.each([
+      ['^loss$', 'Metrics (1)', 'loss'],
+      ['loss$', 'Metrics (1)', 'loss'],
+      ['^alpha$', 'Parameters (1)', 'alpha'],
+      ['^my-tag$', 'Tags (1)', 'my-tag'],
+      ['^User$', 'Attributes', 'User'],
+    ])('selects and deselects the displayed group for %s', async (search, groupTitle, key) => {
+      renderComponent();
+      const tree = await openPanel();
+      await typeRegexSearch(search);
+
+      const group = await within(tree).findByText(groupTitle);
+      const getCheckedLeaf = () =>
+        within(tree)
+          .getByText(key)
+          .closest('[class*="tree-treenode"]')
+          ?.querySelector('[class*="tree-checkbox-checked"]');
+
+      await userEvent.click(group);
+      await waitFor(() => expect(getCheckedLeaf()).not.toBeNull());
+
+      await userEvent.click(group);
+      await waitFor(() => expect(getCheckedLeaf()).toBeNull());
+    });
+
     it('filters the keys case-insensitively and sends the flag to the server', async () => {
       getRunDataKeysSpy.mockResolvedValue({
         metric_keys: ['eval/a/AP_50', 'eval/a/AP_50_95', 'train/loss'],
