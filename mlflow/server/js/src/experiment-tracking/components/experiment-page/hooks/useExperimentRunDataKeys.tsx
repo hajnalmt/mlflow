@@ -40,7 +40,8 @@ export const useExperimentRunDataKeys = ({
   maxResults?: number;
   enabled?: boolean;
 }) => {
-  const [debouncedSearch] = useDebounce(search.trim(), SEARCH_DEBOUNCE_MS);
+  const normalizedSearch = searchIsRegex ? search : search.trim();
+  const [debouncedSearch] = useDebounce(normalizedSearch, SEARCH_DEBOUNCE_MS);
   // An empty search lists all keys, whether it's a regular expression or not
   const debouncedSearchIsRegex = searchIsRegex && Boolean(debouncedSearch);
 
@@ -79,7 +80,7 @@ export const useExperimentRunDataKeys = ({
     paramKeysTruncated: Boolean(data?.param_keys_truncated),
     isLoading,
     // True while the typed search has not been sent yet or its result has not arrived
-    isSearching: isFetching || search.trim() !== debouncedSearch,
+    isSearching: isFetching || normalizedSearch !== debouncedSearch,
     // The keys could not be looked up, e.g. the server does not support it
     isError,
   };

@@ -82,6 +82,19 @@ describe('useExperimentRunDataKeys', () => {
   });
 
   describe('regular expression search', () => {
+    it.each(['loss\\ ', ' loss', ' '])('preserves meaningful whitespace in %j', async (search) => {
+      const { result } = renderHook(
+        () => useExperimentRunDataKeys({ experimentIds: ['1'], search, searchIsRegex: true }),
+        { wrapper },
+      );
+
+      await waitFor(() => expect(result.current.metricKeys).toEqual(['m1', 'm2']));
+      expect(MlflowService.getExperimentRunDataKeys).toHaveBeenCalledWith(
+        expect.objectContaining({ search, search_is_regex: true }),
+      );
+      expect(result.current.isSearching).toBe(false);
+    });
+
     it('sends the regular expression flag with the search', async () => {
       const { result } = renderHook(
         () => useExperimentRunDataKeys({ experimentIds: ['1'], search: 'AP_50$', searchIsRegex: true }),

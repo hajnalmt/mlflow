@@ -203,6 +203,21 @@ describe('ExperimentViewRunsColumnSelector', () => {
       await waitFor(() => expect(getCheckedLeaf()).toBeNull());
     });
 
+    it('uses the same whitespace-sensitive regex locally and on the server', async () => {
+      getRunDataKeysSpy.mockResolvedValue({ metric_keys: ['loss weight', 'accuracy'] });
+      renderComponent();
+      const tree = await openPanel();
+      await typeRegexSearch('loss\\ ');
+
+      await waitFor(() => expect(tree.textContent).toContain('loss weight'));
+      expect(tree.textContent).not.toContain('accuracy');
+      await waitFor(() =>
+        expect(getRunDataKeysSpy).toHaveBeenLastCalledWith(
+          expect.objectContaining({ search: 'loss\\ ', search_is_regex: true }),
+        ),
+      );
+    });
+
     it('filters the keys case-insensitively and sends the flag to the server', async () => {
       getRunDataKeysSpy.mockResolvedValue({
         metric_keys: ['eval/a/AP_50', 'eval/a/AP_50_95', 'train/loss'],

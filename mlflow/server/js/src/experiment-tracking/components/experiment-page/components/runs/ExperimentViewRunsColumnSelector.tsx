@@ -168,7 +168,8 @@ export const ExperimentViewRunsColumnSelector = React.memo(
     const { formatMessage } = useIntl();
 
     // Undefined while the typed regular expression is invalid: nothing matches and the server is not asked
-    const validKeyMatcher = useMemo(() => createKeyMatcher(filter, useRegex), [filter, useRegex]);
+    const searchQuery = useRegex ? filter : filter.trim();
+    const validKeyMatcher = useMemo(() => createKeyMatcher(searchQuery, useRegex), [searchQuery, useRegex]);
     const matchKey = validKeyMatcher ?? matchNothing;
 
     const searchInputRef = useRef<any>(null);
@@ -201,7 +202,7 @@ export const ExperimentViewRunsColumnSelector = React.memo(
       isSearching,
     } = useExperimentRunDataKeys({
       experimentIds,
-      search: filter,
+      search: searchQuery,
       searchIsRegex: useRegex,
       runViewType,
       enabled: columnSelectorVisible && Boolean(validKeyMatcher),
@@ -249,7 +250,7 @@ export const ExperimentViewRunsColumnSelector = React.memo(
           title: `Attributes`,
           children: filteredAttributes.map((attributeKey) => ({
             key: makeCanonicalSortKey(COLUMN_TYPES.ATTRIBUTES, attributeKey),
-            title: createHighlightedNode(attributeKey, filter, matchKey),
+            title: createHighlightedNode(attributeKey, searchQuery, matchKey),
           })),
         });
       }
@@ -261,7 +262,7 @@ export const ExperimentViewRunsColumnSelector = React.memo(
             const customColumnDef = customMetricBehaviorDefs[metricKey];
             return {
               key: makeCanonicalSortKey(COLUMN_TYPES.METRICS, metricKey),
-              title: createHighlightedNode(customColumnDef?.displayName ?? metricKey, filter, matchKey),
+              title: createHighlightedNode(customColumnDef?.displayName ?? metricKey, searchQuery, matchKey),
             };
           }),
         });
@@ -272,7 +273,7 @@ export const ExperimentViewRunsColumnSelector = React.memo(
           title: `Parameters (${filteredParams.length}${paramKeysTruncated ? '+' : ''})`,
           children: filteredParams.map((paramKey) => ({
             key: makeCanonicalSortKey(COLUMN_TYPES.PARAMS, paramKey),
-            title: createHighlightedNode(paramKey, filter, matchKey),
+            title: createHighlightedNode(paramKey, searchQuery, matchKey),
           })),
         });
       }
@@ -290,7 +291,7 @@ export const ExperimentViewRunsColumnSelector = React.memo(
       return result;
     }, [
       attributeColumnNames,
-      filter,
+      searchQuery,
       matchKey,
       tagsKeyList,
       matchingMetricKeys,
