@@ -23,7 +23,31 @@ from mlflow.entities import (
 from mlflow.entities.trace_info import TraceInfo
 from mlflow.exceptions import MlflowException
 from mlflow.utils.mlflow_tags import MLFLOW_DATASET_CONTEXT
-from mlflow.utils.search_utils import SearchTraceUtils, SearchUtils
+from mlflow.utils.search_utils import (
+    SearchTraceUtils,
+    SearchUtils,
+    translate_regex_word_boundaries_for_postgres,
+)
+
+
+@pytest.mark.parametrize(
+    ("pattern", "expected"),
+    [
+        (r"\bAP_50\b", r"\yAP_50\y"),
+        (r"\BAP_50\B", r"\YAP_50\Y"),
+        (r"\\b\b", r"\\b\y"),
+        (r"[\b]AP_50\b", r"[\b]AP_50\y"),
+        (r"[^\b]AP_50\b", r"[^\b]AP_50\y"),
+        (r"[]\b]AP_50\b", r"[]\b]AP_50\y"),
+        (r"[^]\b]AP_50\b", r"[^]\b]AP_50\y"),
+        (r"[\]]\b", r"[\]]\y"),
+        (r"\[\b", r"\[\y"),
+        (r"[\\b]\b", r"[\\b]\y"),
+        (r"[a-z]AP_\d+$", r"[a-z]AP_\d+$"),
+    ],
+)
+def test_translate_regex_word_boundaries_for_postgres(pattern, expected):
+    assert translate_regex_word_boundaries_for_postgres(pattern) == expected
 
 
 @pytest.mark.parametrize(
